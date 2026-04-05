@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yukalog Hawaii 撮影チェックリスト</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Noto+Sans+JP:wght@300;400&display=swap');
+
+  :root {
+    --pink: #f2c4ce;
+    --baby-blue: #c4d9f2;
+    --lavender: #d9c4f2;
+    --neutral: #f7f4f1;
+    --text: #2a2420;
+    --text-light: #8a7f7a;
+    --accent: #e8a0b0;
+    --white: #fdfcfb;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--neutral);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  /* 接続状態バナー */
+  #sync-banner {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    z-index: 200;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #sync-banner.show { opacity: 1; }
+  #sync-banner.syncing { background: var(--lavender); color: #5a4a7a; }
+  #sync-banner.synced  { background: #e8f5e8; color: #3a6a3a; }
+  #sync-banner.error   { background: #fce8e8; color: #8a3a3a; }
+  #sync-banner.offline { background: #fff3cd; color: #7a6030; }
+
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--pink);
+    padding: 24px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  .connection-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .connection-dot.connected { background: #6abf6a; }
+  .connection-dot.connecting { background: #f0c040; animation: pulse 1s infinite; }
+  .connection-dot.error { background: #e07070; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  header p {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-bar {
+    margin-top: 12px;
+    background: var(--pink);
+    border-radius: 999px;
+    height: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  .progress-text {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .day-section {
+    margin: 16px 12px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--white);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+
+  .day-header {
+    padding: 16px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.2s;
+  }
+
+  .day-header:active { opacity: 0.8; }
+  .day-header.departure { background: linear-gradient(135deg, #fce8ed, #f7f0fc); }
+  .day-header.day1 { background: linear-gradient(135deg, #fce8ed, #fce8d5); }
+  .day-header.day2 { background: linear-gradient(135deg, #e8f0fc, #e8fce8); }
+  .day-header.day3 { background: linear-gradient(135deg, #f0fce8, #fce8f0); }
+
+  .day-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+
+  .day-meta {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-top: 2px;
+  }
+
+  .day-count {
+    font-size: 11px;
+    color: var(--text-light);
+    background: rgba(255,255,255,0.7);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .schedule-block {
+    border-bottom: 1px solid var(--neutral);
+  }
+
+  .schedule-header {
+    padding: 12px 18px 8px;
+    background: var(--neutral);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .schedule-time {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    color: var(--text-light);
+    min-width: 50px;
+  }
+
+  .schedule-place {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text);
+    letter-spacing: 0.03em;
+  }
+
+  .cut-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--neutral);
+    transition: background 0.15s;
+  }
+
+  .cut-item:last-child { border-bottom: none; }
+  .cut-item.checked { background: #f9f7f5; }
+  .cut-item.checked .cut-content { opacity: 0.45; }
+
+  .cut-checkbox {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--pink);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--white);
+    position: relative;
+  }
+
+  .cut-checkbox.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .cut-checkbox.checked::after {
+    content: '✓';
+    color: white;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  /* 同期中スピナー */
+  .cut-checkbox.syncing::before {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--accent);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  .cut-checkbox.syncing::after { display: none; }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .cut-content { flex: 1; }
+
+  .cut-scene {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .cut-detail {
+    font-size: 11px;
+    color: var(--text-light);
+    line-height: 1.6;
+    margin-bottom: 5px;
+  }
+
+  .cut-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+
+  .tag-device { background: var(--baby-blue); color: #3a5a7a; }
+  .tag-device.insta { background: #ffe8f0; color: #a04060; }
+  .tag-device.exilim { background: #e8f5e8; color: #3a6a3a; }
+  .tag-device.iphone { background: #e8eeff; color: #3a4a8a; }
+  .tag-type { background: var(--lavender); color: #5a4a7a; }
+  .tag-project { background: #fff8e8; color: #7a6a3a; font-size: 9px; }
+
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    padding: 12px 12px 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-btn {
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--pink);
+    background: var(--white);
+    color: var(--text-light);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 300;
+  }
+
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+
+</style>
+</head>
+<body>
+
+
+
+<!-- メイン画面 -->
+<div id="main-screen" style="display:none">
+
+<header>
+  <div class="header-top">
+    <h1>Yukalog Hawaii 🌺</h1>
+    <div class="connection-dot connecting" id="conn-dot" title="接続状態"></div>
+  </div>
+  <p>撮影チェックリスト · 2026.04.16–19</p>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-text" id="progressText">読み込み中...</div>
+</header>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filterItems('all', this)">すべて</button>
+  <button class="filter-btn" onclick="filterItems('insta', this)">Insta360</button>
+  <button class="filter-btn" onclick="filterItems('exilim', this)">EXILIM</button>
+  <button class="filter-btn" onclick="filterItems('iphone', this)">iPhone</button>
+  <button class="filter-btn" onclick="filterItems('photo', this)">写真</button>
+  <button class="filter-btn" onclick="filterItems('video', this)">動画</button>
+</div>
+
+<div id="content">
+
+<!-- 出発日 -->
+<div class="day-section">
+  <div class="day-header departure" onclick="toggleDay(this)">
+    <div>
+      <div class="day-title">出発日 ✈️</div>
+      <div class="day-meta">2026.04.16 · 成田〜ホノルル</div>
+    </div>
+    <div class="day-count" id="count-departure">0%</div>
+  </div>
+  <div class="day-body">
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">〜成田</span>
+        <span class="schedule-place">公共交通機関・空港移動</span>
+      </div>
+      <div class="cut-item" data-id="item_001" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">車窓の流れる景色</div>
+          <div class="cut-detail">膝上のバッグ・窓の外に流れる景色。出発の高揚感を映す</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">18:00</span>
+        <span class="schedule-place">成田空港</span>
+      </div>
+      <div class="cut-item" data-id="item_002" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">出発ロビー・スーツケースを引いて歩く</div>
+          <div class="cut-detail">柱に貼り付けて正面から。スーツケースを引いて歩いてくる自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記 / what's in my suitcase</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_003" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">チェックイン・搭乗券受け取り</div>
+          <div class="cut-detail">カウンターにスーツケースを置く手元・搭乗券を受け取る瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_004" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">免税エリアを歩く</div>
+          <div class="cut-detail">壁に貼り付けて引きで。ショーウィンドウを眺めながら歩く自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記 / 夜発ハワイ快適術</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_005" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">免税エリア・商品を手に取る</div>
+          <div class="cut-detail">気になった商品を手に取る手元のアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_006" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗口・ゲート番号看板と機体</div>
+          <div class="cut-detail">ゲート番号の看板をローアングルで・窓越しのANA機体</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_007" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗待ち・窓際に座る自分</div>
+          <div class="cut-detail">柱に貼り付けて引きで。窓の光を背景に座っている自分。アングル①正面</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記 / 夜発ハワイ快適術</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_008" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗待ち・手元のドリンク</div>
+          <div class="cut-detail">窓から見える滑走路を背景に手元のドリンク</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">20:10</span>
+        <span class="schedule-place">ANA機内（NH184便）</span>
+      </div>
+      <div class="cut-item" data-id="item_009" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗・通路を歩く</div>
+          <div class="cut-detail">胸元装着でPOV。機内通路を歩く視点・座席番号プレート</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_010" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">着席後・座っている自分</div>
+          <div class="cut-detail">シート前のトレーテーブルに貼り付けて引きで。アングル①正面から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記 / 夜発ハワイ快適術</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_011" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">着席後・夕暮れの滑走路</div>
+          <div class="cut-detail">窓から見える夕暮れの滑走路・シートポケットの中身</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_012" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">離陸・窓から滑走路〜雲</div>
+          <div class="cut-detail">滑走路が流れていく・浮き上がる瞬間・雲に入る瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_013" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">巡航中・夜の機内</div>
+          <div class="cut-detail">読書灯だけ灯っている暗い機内の雰囲気・窓の外の雲海や星</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記 / 夜発ハワイ快適術</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_014" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">機内食・トレー全体と料理</div>
+          <div class="cut-detail">トレー全体を引きで・メインディッシュのアップ・運ばれてきた瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_015" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">機内食・食事中の自分</div>
+          <div class="cut-detail">トレーテーブルに貼り付けて正面から。アングル①正面・斜め上</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_016" data-device="iphone" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">睡眠前・機内グッズ</div>
+          <div class="cut-detail">アイマスクや耳栓など機内グッズを並べた手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">ANA搭乗記 / 夜発ハワイ快適術</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_017" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">到着前メイク・手元</div>
+          <div class="cut-detail">ポーチから取り出す手元・コンパクトミラーを開く・リップを塗る手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">到着前メイク / ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_018" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">到着前メイク・メイクしている自分</div>
+          <div class="cut-detail">トレーテーブルに貼り付けて正面から。アングル①正面・②サイドから手元メイン</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">到着前メイク / ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_019" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">着陸前・ハワイの島影</div>
+          <div class="cut-detail">窓から見えるハワイの島影・海の色・雲の切れ間から陸が見える瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ANA搭乗記</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Day 1 -->
+<div class="day-section">
+  <div class="day-header day1" onclick="toggleDay(this)">
+    <div>
+      <div class="day-title">Day 1 🌺</div>
+      <div class="day-meta">2026.04.16 · ホノルル到着〜ワイキキ</div>
+    </div>
+    <div class="day-count" id="count-day1">0%</div>
+  </div>
+  <div class="day-body">
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">10:30</span>
+        <span class="schedule-place">ホノルル空港（入国後）</span>
+      </div>
+      <div class="cut-item" data-id="item_020" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">空港出口・ハワイの光の中へ</div>
+          <div class="cut-detail">胸元装着でPOV。自動ドアが開いてハワイの光が差し込む瞬間・外に出る自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / ハワイ着いた瞬間</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_021" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">外に出た瞬間の青空とヤシの木</div>
+          <div class="cut-detail">見上げるカット。ハワイの空気感を最初に記録する1カット</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / ハワイ着いた瞬間</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_022" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Uber待ち・スーツケースと自分</div>
+          <div class="cut-detail">柱に貼り付けて引きで。スーツケースを横に待つ自分。アングル①正面・②斜めから</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / チェックインまでの過ごし方</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_023" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">空港外のヤシの木・青空</div>
+          <div class="cut-detail">鮮やかな色で記録。ハワイらしい青空とヤシの木</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / ハワイ着いた瞬間</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_024" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">移動中・車窓の街並み</div>
+          <div class="cut-detail">ハワイの街並み・ダイヤモンドヘッドが見えた瞬間を逃さず撮る</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / チェックインまでの過ごし方</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_025" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ダイヤモンドヘッド</div>
+          <div class="cut-detail">車窓から見えた瞬間をEXILIMで鮮やかに記録</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">11:00</span>
+        <span class="schedule-place">ハレプナ ワイキキ バイ ハレクラニ</span>
+      </div>
+      <div class="cut-item" data-id="item_026" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ホテルエントランスへ歩く</div>
+          <div class="cut-detail">壁に貼り付けて正面から。エントランスに向かって歩いてくる自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_027" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ホテル外観・建築の細部</div>
+          <div class="cut-detail">エントランス・看板・ポーチャンデリアなど雰囲気のある建築部分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_028" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ロビーの雰囲気・荷物預け</div>
+          <div class="cut-detail">フロントカウンター越しの雰囲気・ロビーの内装・スーツケースを預ける手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_029" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">着替え後・コーデ全体</div>
+          <div class="cut-detail">壁に貼り付けて引きで。アングル①正面・②後ろ姿。着替え後の全身を記録</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / GRWM day1 / コーデまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_030" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アクセ・靴元のアップ</div>
+          <div class="cut-detail">アクセサリーの細部・靴元をEXILIMで鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">GRWM day1 / コーデまとめ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">11:30</span>
+        <span class="schedule-place">Henry's Place · Musubi Iyasume</span>
+      </div>
+      <div class="cut-item" data-id="item_031" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Henry's Place・外観と看板</div>
+          <div class="cut-detail">店の外観・看板をEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ / 到着日グルメ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_032" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">冷蔵庫から商品を選ぶ手元</div>
+          <div class="cut-detail">扉を開けて選ぶ手元・取り出す瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ / 到着日グルメ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_033" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">購入品・手に持った手元</div>
+          <div class="cut-detail">アイスやサンドイッチを手に持った手元・鮮やかに記録</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_034" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ベンチで食べる自分</div>
+          <div class="cut-detail">店先のベンチに貼り付けて引きで。食べている自分。アングル①正面・②斜め</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ / 到着日グルメ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_035" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Musubi Iyasume・ショーケース</div>
+          <div class="cut-detail">商品が並ぶショーケース全体・ムスビのアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ / 到着日グルメ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_036" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ムスビを手に持った手元</div>
+          <div class="cut-detail">手に持った手元のアップ・食べ始める前の一瞬</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day1 vlog / 軽食スナックまとめ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">13:00</span>
+        <span class="schedule-place">フォート・デルッシー・ビーチ</span>
+      </div>
+      <div class="cut-item" data-id="item_037" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ビーチへ向かう・砂浜に踏み込む</div>
+          <div class="cut-detail">胸元装着でPOV。砂浜に向かって歩く視点・足元が砂に触れる瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / ハワイ着いた瞬間</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_038" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">波打ち際・水面のキラキラ</div>
+          <div class="cut-detail">スローモーションで波打ち際・水面に光が反射するキラキラ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_039" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ヤシの木・ダイヤモンドヘッドを背景に</div>
+          <div class="cut-detail">青空とヤシの木・ダイヤモンドヘッドを背景に鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_040" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">砂浜で過ごす自分</div>
+          <div class="cut-detail">砂浜に置いて引きで。座って海を眺める後ろ姿。アングル①後ろ・②横から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_041" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">バッグ・帽子など小物を置いた砂浜</div>
+          <div class="cut-detail">砂浜に置いた小物をフラットレイ風に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / what's in my suitcase</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">15:00</span>
+        <span class="schedule-place">ホテルチェックイン</span>
+      </div>
+      <div class="cut-item" data-id="item_042" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">客室ドアを開ける瞬間</div>
+          <div class="cut-detail">胸元装着でPOV。ドアを開けた瞬間の部屋全体が映る視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_043" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">客室・窓からの眺め・ベッドの質感</div>
+          <div class="cut-detail">窓からの眺め・ベッドのリネンの質感・部屋全体をEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_044" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アメニティ・バスルームの細部</div>
+          <div class="cut-detail">洗面台に並べたアメニティ・バスルームの雰囲気・クローゼット開けた瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由 / ホテルナイトルーティン</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">17:00</span>
+        <span class="schedule-place">Arancino（ディナー前支度含む）</span>
+      </div>
+      <div class="cut-item" data-id="item_045" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ディナー前支度・鏡越しメイク</div>
+          <div class="cut-detail">ドレッサーに貼り付けて正面から。アングル①正面・②サイドから手元メイン</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ディナー前の支度 / GRWM day1</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_046" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アクセを選ぶ手元・香水</div>
+          <div class="cut-detail">アクセサリーを選ぶ手元・香水を手首に吹きかける瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ディナー前の支度 / GRWM day1</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_047" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Arancino外観・エントランス</div>
+          <div class="cut-detail">レストランのエントランス・看板・夜の雰囲気</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / Arancino紹介</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_048" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">テーブルセッティング・料理が来た瞬間</div>
+          <div class="cut-detail">テーブルセッティング・前菜・メインが運ばれてきた瞬間・テーブル全体を引きで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day1 vlog / Arancino紹介 / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_049" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">食事中の自分</div>
+          <div class="cut-detail">テーブル端に貼り付けて。アングル①正面・②斜め上から料理ごと俯瞰</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / Arancino紹介</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_050" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ワイングラス越しの光</div>
+          <div class="cut-detail">グラス越しにぼける背景・光のリフレクション</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day1 vlog / Arancino紹介</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">18:15</span>
+        <span class="schedule-place">ワイキキビーチ・サンセット〜カラカウア</span>
+      </div>
+      <div class="cut-item" data-id="item_051" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">サンセット前・空の色が変わる</div>
+          <div class="cut-detail">空の色が変わり始めた瞬間・ビーチに伸びる自分の影</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / サンセット記録</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_052" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">サンセット・夕日と空のグラデーション</div>
+          <div class="cut-detail">水平線に沈む夕日・空のグラデーション・波打ち際のリフレクション</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / サンセット記録 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_053" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">サンセットを眺める自分</div>
+          <div class="cut-detail">砂浜に置いて引きで。夕日を眺める自分。アングル①後ろ姿・②横から夕日と一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / サンセット記録 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_054" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">カラカウア通りを歩く</div>
+          <div class="cut-detail">胸元装着でPOV。夜の街の雰囲気・ショーウィンドウの光の中を歩く</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_055" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ショッピング・商品を手に取る</div>
+          <div class="cut-detail">気になった商品を手に取る手元・値札を確認する瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_056" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">店内を見て回る自分</div>
+          <div class="cut-detail">棚に貼り付けて引きで。店内を見て回る自分。アングル①正面・②斜め後ろから</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_057" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">夜のホテルエントランス</div>
+          <div class="cut-detail">夜のライトアップされたエントランス</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day1 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_058" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">部屋に戻る・ナイトルーティン</div>
+          <div class="cut-detail">部屋の電気をつける瞬間・ベッドに荷物を置く手元・シャワー後のスキンケア手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day1 vlog / ホテルナイトルーティン</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Day 2 -->
+<div class="day-section">
+  <div class="day-header day2" onclick="toggleDay(this)">
+    <div>
+      <div class="day-title">Day 2 ☀️</div>
+      <div class="day-meta">2026.04.17 · カピオラニ〜花火</div>
+    </div>
+    <div class="day-count" id="count-day2">0%</div>
+  </div>
+  <div class="day-body">
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">6:30</span>
+        <span class="schedule-place">起床・朝の支度</span>
+      </div>
+      <div class="cut-item" data-id="item_059" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">カーテンを開ける・朝の光</div>
+          <div class="cut-detail">カーテンを開けた瞬間に差し込む朝の光・窓からの朝の景色</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ハワイの朝</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_060" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">窓からの朝の景色</div>
+          <div class="cut-detail">海や街の朝の様子をEXILIMで鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ハワイの朝 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_061" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝の洗顔・スキンケア手元</div>
+          <div class="cut-detail">洗面台で顔を洗う・スキンケアを塗る手元のアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / GRWM day2</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_062" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝支度・鏡越しの自分</div>
+          <div class="cut-detail">ドレッサーに貼り付けて。アングル①正面・②サイドから窓の光を活かして</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">GRWM day2 / day2 vlog</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">7:00</span>
+        <span class="schedule-place">Heavenly Island Lifestyle</span>
+      </div>
+      <div class="cut-item" data-id="item_063" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">外観・朝の光の中のエントランス</div>
+          <div class="cut-detail">朝の光の中の店の外観・看板。早い時間ならではの静けさ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / 朝ごはん / ハワイの朝</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_064" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">入店する自分</div>
+          <div class="cut-detail">胸元装着でPOV。朝の店内に入っていく視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 朝ごはん</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_065" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">料理・テーブル全体</div>
+          <div class="cut-detail">料理が来た瞬間・テーブル全体を引きで・朝の光の中の食卓</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day2 vlog / 朝ごはん / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_066" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝食中の自分</div>
+          <div class="cut-detail">テーブル端に貼り付けて。アングル①斜め上から俯瞰・②横から窓の光を活かして</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 朝ごはん / ハワイの朝</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">8:00</span>
+        <span class="schedule-place">カピオラニ公園</span>
+      </div>
+      <div class="cut-item" data-id="item_067" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">公園内を歩く自分</div>
+          <div class="cut-detail">木や柵に貼り付けて引きで。朝の光の中を歩いてくる自分。アングル①正面・②後ろから</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ハワイの朝 / 朝活</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_068" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝の光が差し込む木々・芝生</div>
+          <div class="cut-detail">朝の光と木漏れ日・広がる芝生をEXILIMで鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ハワイの朝 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_069" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">花・植物のアップ・木漏れ日</div>
+          <div class="cut-detail">地面に落ちる木漏れ日・花や植物の細部のアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day2 vlog / ハワイの朝</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">9:30</span>
+        <span class="schedule-place">ホテルプール</span>
+      </div>
+      <div class="cut-item" data-id="item_070" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">プール全体・水面のキラキラ</div>
+          <div class="cut-detail">プール全体を引きで・水面に光が反射するキラキラをEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / 朝活</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_071" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">プールサイドの小物</div>
+          <div class="cut-detail">サンベッドに置いた日焼け止め・本・サングラスなどを並べてフラットレイ風</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / what's in my suitcase</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_072" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">プールサイドでくつろぐ自分</div>
+          <div class="cut-detail">プールサイドに置いて引きで。アングル①正面・②ローアングルで空と一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 朝活</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_073" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">水に入る足元・水面越しの空</div>
+          <div class="cut-detail">プールに足を入れる瞬間・水面越しに見える青空</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_074" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">空を見上げる・ヤシの木と青空</div>
+          <div class="cut-detail">仰向けで見上げた空・ヤシの木と青空のローアングル</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day2 vlog / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">11:30</span>
+        <span class="schedule-place">ランチ・ポケ</span>
+      </div>
+      <div class="cut-item" data-id="item_075" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ポケ店・外観と看板</div>
+          <div class="cut-detail">店の外観・看板をEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ポケ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_076" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ショーケースから選ぶ手元</div>
+          <div class="cut-detail">並ぶポケを見ながら選ぶ手元・指差す瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ポケ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_077" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ポケボウル全体・具材のアップ</div>
+          <div class="cut-detail">ポケボウル全体を引きで・具材のアップをEXILIMで鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ポケ / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_078" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">食事中の自分</div>
+          <div class="cut-detail">テーブル端に貼り付けて。アングル①横から窓の光を活かして・②斜め上から俯瞰</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ポケ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">12:30</span>
+        <span class="schedule-place">アラモアナ〜カカアコ</span>
+      </div>
+      <div class="cut-item" data-id="item_079" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アラモアナ外観・エントランス</div>
+          <div class="cut-detail">ショッピングセンターの外観・エントランスをEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / アラモアナ〜カカアコ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_080" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アラモアナを歩く自分</div>
+          <div class="cut-detail">胸元装着でPOV。ショッピングモール内を歩く視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / アラモアナ〜カカアコ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_081" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ショーウィンドウ・商品を手に取る</div>
+          <div class="cut-detail">気になったショーウィンドウ・商品を手に取る手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day2 vlog / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_082" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">購入品・ショッピングバッグを持つ手元</div>
+          <div class="cut-detail">購入後のショッピングバッグを持った手元・複数袋を並べて</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_083" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">カカアコへの移動・街並みを歩く</div>
+          <div class="cut-detail">胸元装着でPOV。カカアコの街並みを歩く視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / アラモアナ〜カカアコ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_084" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">カカアコウォールアート全体</div>
+          <div class="cut-detail">ウォールアート全体を引きで・鮮やかな色彩をEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / カカアコウォールアート</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_085" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ウォールアートの前に立つ自分</div>
+          <div class="cut-detail">壁に貼り付けて引きで。アートを背景に立つ自分。アングル①正面・②斜め後ろから</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / カカアコウォールアート / コーデまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_086" data-device="iphone" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">アートの細部・色・テクスチャ</div>
+          <div class="cut-detail">ウォールアートの細部・色の重なり・テクスチャのアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / カカアコウォールアート</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">16:00〜17:00</span>
+        <span class="schedule-place">ホテル戻り・Aloha Steak House</span>
+      </div>
+      <div class="cut-item" data-id="item_087" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ホテルに戻る・休憩</div>
+          <div class="cut-detail">部屋に戻って荷物を置く手元・ベッドに横になる雰囲気・一息つく感じ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_088" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ディナー前支度・鏡越しメイク</div>
+          <div class="cut-detail">ドレッサーに貼り付けて。アングル①ローアングルから・②窓際の光を活かして</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ディナー前の支度 / GRWM day2</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_089" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">コーデ全体・ディナー前</div>
+          <div class="cut-detail">壁に貼り付けて引きで。ディナー前の全身コーデ。アングル①正面・②後ろ姿</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ディナー前の支度 / GRWM day2 / コーデまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_090" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Aloha Steak House外観・看板</div>
+          <div class="cut-detail">レストランの外観・看板・エントランスをEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ステーキ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_091" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ステーキが運ばれてくる瞬間・全体</div>
+          <div class="cut-detail">テーブルセッティング・ステーキが運ばれてきた瞬間・カット前の全体</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day2 vlog / ステーキ / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_092" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">食事中の自分</div>
+          <div class="cut-detail">テーブル端に貼り付けて。アングル①横から・②正面からカトラリーを持つ手元と一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ステーキ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">17:00〜20:30</span>
+        <span class="schedule-place">ファーマーズマーケット〜花火</span>
+      </div>
+      <div class="cut-item" data-id="item_093" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ワイキキファーマーズマーケット・並ぶ商品</div>
+          <div class="cut-detail">カラフルな食材・ドリンク・雑貨が並ぶ様子をEXILIMで鮮やかに</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / 軽食スナックまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_094" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ドリンクを持って歩く自分</div>
+          <div class="cut-detail">胸元装着でPOV。ドリンクを受け取り歩き出す視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 軽食スナックまとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_095" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">デューク・カハナモク・ラグーン全体</div>
+          <div class="cut-detail">ラグーン全体を引きで・水面のリフレクション</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / サンセット記録</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_096" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ラグーン沿いを歩く自分</div>
+          <div class="cut-detail">胸元装着でPOV。ラグーン沿いをゆっくり歩く視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_097" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">日の入り・夕日と空のグラデーション</div>
+          <div class="cut-detail">沈んでいく夕日・空のグラデーション・水面に映る夕日</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / サンセット記録 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_098" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">夕日を眺める自分</div>
+          <div class="cut-detail">ラグーン沿いに置いて引きで。アングル①後ろ姿・②横から夕日と一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / サンセット記録 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_099" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ヒルトン花火・打ち上がる瞬間</div>
+          <div class="cut-detail">花火が打ち上がる瞬間・空に広がる色・スローモーションも試す</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 花火 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_100" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">花火を見上げる自分</div>
+          <div class="cut-detail">後ろに貼り付けて。花火を見上げる自分の後ろ姿。アングル①後ろ・②横から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / 花火 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">20:30</span>
+        <span class="schedule-place">ホテル戻り・ナイトルーティン</span>
+      </div>
+      <div class="cut-item" data-id="item_101" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">夜の部屋・間接照明の雰囲気</div>
+          <div class="cut-detail">間接照明だけ灯した夜の部屋の雰囲気</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ホテルナイトルーティン</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_102" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">スキンケア・洗面台の鏡越し</div>
+          <div class="cut-detail">スキンケアを塗る手元・洗面台の鏡に映る自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day2 vlog / ホテルナイトルーティン</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_103" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ベッドサイドの小物</div>
+          <div class="cut-detail">就寝前のベッドサイドに置いた小物・読みかけの本・リップなど</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day2 vlog / ホテルナイトルーティン</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Day 3 -->
+<div class="day-section">
+  <div class="day-header day3" onclick="toggleDay(this)">
+    <div>
+      <div class="day-title">Day 3 🌿</div>
+      <div class="day-meta">2026.04.18 · 最終日〜帰国</div>
+    </div>
+    <div class="day-count" id="count-day3">0%</div>
+  </div>
+  <div class="day-body">
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">6:00</span>
+        <span class="schedule-place">起床・朝の支度</span>
+      </div>
+      <div class="cut-item" data-id="item_104" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">最終日の朝・カーテンを開ける</div>
+          <div class="cut-detail">カーテンを開けた瞬間の朝の光・最終日の朝の空気感</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 帰国日の朝 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_105" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">窓からの最後の朝の景色</div>
+          <div class="cut-detail">海や街の最後の朝の景色をEXILIMで記録</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / 帰国日の朝</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_106" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝のスキンケア・軽いメイク手元</div>
+          <div class="cut-detail">スキンケア・軽いメイクをする手元のアップ</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / GRWM day3</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_107" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝支度・鏡越しの自分</div>
+          <div class="cut-detail">ドレッサーに貼り付けて。アングル①窓際の光をローアングルで・②正面から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">GRWM day3 / day3 vlog</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">7:00</span>
+        <span class="schedule-place">Halekulani Bakery</span>
+      </div>
+      <div class="cut-item" data-id="item_108" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">オープン直後の外観・エントランス</div>
+          <div class="cut-detail">朝一のオープン直後の外観・看板・静かなエントランスの雰囲気</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / 帰国日の朝 / ベーカリー</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_109" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">入店する自分</div>
+          <div class="cut-detail">胸元装着でPOV。朝の静かな店内に入っていく視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ベーカリー</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_110" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ショーケースのパン・焼き菓子</div>
+          <div class="cut-detail">並ぶパン・焼き菓子をEXILIMで鮮やかに。朝の光が当たった状態で</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / ベーカリー / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_111" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">パンを選ぶ・トレーに乗せる手元</div>
+          <div class="cut-detail">選ぶ手元・トレーに乗せる瞬間・購入品を手に持った手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ベーカリー</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_112" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">購入品とコーヒーを並べて</div>
+          <div class="cut-detail">購入したパン・コーヒーをテーブルに並べてEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / ベーカリー / 食べ物まとめ</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_113" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝食中の自分</div>
+          <div class="cut-detail">テーブル端に貼り付けて。アングル①斜め上から俯瞰・②横から朝の光を活かして</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ベーカリー / 帰国日の朝</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">8:00</span>
+        <span class="schedule-place">ライズ＆シャイン（ヨガ）</span>
+      </div>
+      <div class="cut-item" data-id="item_114" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">会場へ向かって歩く自分</div>
+          <div class="cut-detail">胸元装着でPOV。ヨガ会場に向かう早朝の道</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 朝ヨガ体験</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_115" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ヨガマットを広げる・会場の雰囲気</div>
+          <div class="cut-detail">ヨガマットを広げる手元・会場の雰囲気・他の参加者のいる空気感</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 朝ヨガ体験</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_116" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ヨガ中の自分</div>
+          <div class="cut-detail">離れた場所に置いて引きで。ポーズをとる自分。アングル①正面・②横から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 朝ヨガ体験</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_117" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">朝の光の中でポーズをとる自分</div>
+          <div class="cut-detail">空や海を背景に朝の光の中でヨガポーズ。静的な美しさを記録</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / 朝ヨガ体験 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_118" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ヨガ後の空・解放感</div>
+          <div class="cut-detail">終わった後に見上げる空・深呼吸する雰囲気・海を見渡すカット</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 朝ヨガ体験 / 帰国日の朝</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">9:00</span>
+        <span class="schedule-place">お土産購入（Honolulu Cookie Company · Cookie Corner）</span>
+      </div>
+      <div class="cut-item" data-id="item_119" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Honolulu Cookie Company・外観と缶のデザイン</div>
+          <div class="cut-detail">店の外観・看板・クッキーの缶のデザインアップをEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / お土産 / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_120" data-device="iphone" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">クッキーを選ぶ・手に持つ手元</div>
+          <div class="cut-detail">クッキーを選ぶ手元・缶を手に持った手元</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">day3 vlog / お土産</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_121" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">Cookie Corner・外観とショーケース</div>
+          <div class="cut-detail">店の外観・商品が並ぶショーケース</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / お土産</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_122" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">購入したお土産を並べて全体</div>
+          <div class="cut-detail">全て並べたお土産の全体をフラットレイ風にEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / お土産 / 買ってよかったもの</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">11:00</span>
+        <span class="schedule-place">ホテル戻り・パッキング・チェックアウト</span>
+      </div>
+      <div class="cut-item" data-id="item_123" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">片付ける前の部屋・旅の痕跡</div>
+          <div class="cut-detail">荷物が広がった最後の部屋全体。旅の痕跡が残った雰囲気</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / 帰国パッキング</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_124" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">パッキング・スーツケースに詰める手元</div>
+          <div class="cut-detail">スーツケースに詰めていく手元・お土産を丁寧に入れる瞬間</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 帰国パッキング</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_125" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">パッキング中の自分</div>
+          <div class="cut-detail">部屋の壁に貼り付けて引きで。パッキングしている自分全体。アングル①正面・②斜め上から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 帰国パッキング</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_126" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">部屋を最後に見渡す・窓からの景色</div>
+          <div class="cut-detail">部屋をもう一度見渡すカット・窓からの景色を最後に眺める</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 帰国日の朝 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_127" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">チェックアウト・ホテルを後にする</div>
+          <div class="cut-detail">胸元装着でPOV。フロントでキーを返しロビーを後にする視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / このホテルを選んだ理由</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_128" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ホテル前・スーツケースを引いて出発</div>
+          <div class="cut-detail">ホテル外から貼り付けて引きで。スーツケースを引いてホテルを出る自分</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">12:30〜15:25</span>
+        <span class="schedule-place">空港移動〜ハワイアンエア搭乗</span>
+      </div>
+      <div class="cut-item" data-id="item_129" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">移動中・最後のハワイの景色</div>
+          <div class="cut-detail">車窓から見えるハワイの街並み・最後に見るダイヤモンドヘッド</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ハワイアンエア搭乗記 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_130" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">移動中・流れていく景色</div>
+          <div class="cut-detail">後部座席から流れていくハワイの景色・タイムラプスも検討</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_131" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ホノルル空港・チェックインへ向かう</div>
+          <div class="cut-detail">胸元装着でPOV。ホノルル空港内をチェックインカウンターへ向かう視点</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">day3 vlog / ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_132" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗口・ハワイアンエアの機体</div>
+          <div class="cut-detail">ゲートエリアの看板・窓越しに見えるハワイアンエアの機体</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">day3 vlog / ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_133" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗待ち・窓際に座る自分</div>
+          <div class="cut-detail">柱に貼り付けて引きで。ハワイアンエアの機体を背景に座る自分。アングル①正面・②横から</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_134" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗待ち・最後のハワイの空気</div>
+          <div class="cut-detail">窓際に座り手元のドリンク・最後のハワイの空気を感じる静かなカット</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schedule-block">
+      <div class="schedule-header">
+        <span class="schedule-time">15:25</span>
+        <span class="schedule-place">ハワイアンエア機内（HA831便）</span>
+      </div>
+      <div class="cut-item" data-id="item_135" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">搭乗・通路を歩く</div>
+          <div class="cut-detail">胸元装着でPOV。ハワイアンエアの機内通路を歩く視点・座席番号プレート</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_136" data-device="exilim" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ハワイアンエアのシート・機内デザイン</div>
+          <div class="cut-detail">ハワイアンエアらしいシートデザイン・機内の内装・尾翼が見える窓外</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_137" data-device="iphone" data-type="photo">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">ハワイアンエアのロゴ入りアメニティ</div>
+          <div class="cut-detail">シートポケットの中身・ハワイアンエアのロゴが入ったアメニティ細部</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">写真</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_138" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">着席後・座っている自分</div>
+          <div class="cut-detail">トレーテーブルに貼り付けて。アングル①正面・②斜め上からハワイアンエアのシートと一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_139" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">離陸・ホノルルの街が遠ざかる</div>
+          <div class="cut-detail">窓から見えるホノルルの街・海岸線が遠ざかる瞬間・ハワイの島影が消えていく</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記 / 2泊4日ダイジェスト</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_140" data-device="exilim" data-type="photo video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">機内食・トレーと料理</div>
+          <div class="cut-detail">トレー全体・料理のアップをEXILIMで</div>
+          <div class="cut-tags">
+            <span class="tag tag-device exilim">EXILIM</span>
+            <span class="tag tag-type">写真／動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_141" data-device="insta" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">機内食・食事中の自分</div>
+          <div class="cut-detail">トレーテーブルに貼り付けて。アングル①横から・②正面からハワイアンエアの雰囲気と一緒に</div>
+          <div class="cut-tags">
+            <span class="tag tag-device insta">Insta360</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+      <div class="cut-item" data-id="item_142" data-device="iphone" data-type="video">
+        <div class="cut-checkbox" onclick="toggleCheck(this)"></div>
+        <div class="cut-content">
+          <div class="cut-scene">巡航中・窓の外の雲海・夕焼け</div>
+          <div class="cut-detail">雲海・夕焼けや夜景・眠れない夜の機内の暗闇</div>
+          <div class="cut-tags">
+            <span class="tag tag-device iphone">iPhone</span>
+            <span class="tag tag-type">動画</span>
+            <span class="tag tag-project">ハワイアンエア搭乗記</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://cheaocoodjsoyrlfzfqq.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoZWFvY29vZGpzb3lybGZ6ZnFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyODgzMTEsImV4cCI6MjA5MDg2NDMxMX0.TUkcASVWSMjv_rpmUNhZ_xzNE5IRBrKeUaiADFgxrvc";
+const API = SUPABASE_URL + "/rest/v1/checklist";
+const HEADERS = {
+  "apikey": SUPABASE_KEY,
+  "Authorization": "Bearer " + SUPABASE_KEY,
+  "Content-Type": "application/json",
+  "Prefer": "resolution=merge-duplicates"
+};
+
+let pollTimer = null;
+let lastSnapshot = {};
+
+// ============================================================
+// REST API ヘルパー
+// ============================================================
+async function apiFetch(path, options) {
+  const res = await fetch(SUPABASE_URL + path, {
+    ...options,
+    headers: { ...HEADERS, ...(options.headers || {}) }
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(res.status + ': ' + text);
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json') && res.status !== 204) {
+    return await res.json();
+  }
+  return null;
+}
+
+// ============================================================
+// 起動・チェックリスト読み込み
+// ============================================================
+async function init() {
+  document.getElementById('main-screen').style.display = 'block';
+  setConnectionDot('connecting');
+  try {
+    await loadChecklist();
+    setConnectionDot('connected');
+    startPolling();
+  } catch(e) {
+    setConnectionDot('error');
+    showBanner('error', '接続エラー: ' + e.message);
+  }
+}
+
+async function loadChecklist() {
+  const data = await apiFetch('/rest/v1/checklist?select=id,checked', { method: 'GET' });
+  const checkedIds = new Set((data || []).filter(r => r.checked).map(r => r.id));
+
+  document.querySelectorAll('.cut-item').forEach(item => {
+    const id = item.dataset.id;
+    const cb = item.querySelector('.cut-checkbox');
+    const isChecked = checkedIds.has(id);
+    item.classList.toggle('checked', isChecked);
+    cb.classList.toggle('checked', isChecked);
+    lastSnapshot[id] = isChecked;
+  });
+  updateProgress();
+}
+
+// ============================================================
+// チェックボックスのトグル
+// ============================================================
+async function toggleCheck(cbEl) {
+  const item = cbEl.closest('.cut-item');
+  const id = item.dataset.id;
+  const newChecked = !item.classList.contains('checked');
+
+  // 即時UI反映
+  item.classList.toggle('checked', newChecked);
+  cbEl.classList.toggle('checked', newChecked);
+  cbEl.classList.add('syncing');
+  cbEl.classList.remove('checked');
+  updateProgress();
+  showBanner('syncing', '同期中...');
+
+  try {
+    await apiFetch('/rest/v1/checklist', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: id, checked: newChecked, updated_at: new Date().toISOString() })
+    });
+    lastSnapshot[id] = newChecked;
+    cbEl.classList.remove('syncing');
+    cbEl.classList.toggle('checked', newChecked);
+    showBanner('synced', '同期完了 ✓');
+  } catch(e) {
+    // ロールバック
+    item.classList.toggle('checked', !newChecked);
+    cbEl.classList.remove('syncing');
+    cbEl.classList.toggle('checked', !newChecked);
+    updateProgress();
+    showBanner('error', '同期失敗');
+  }
+}
+
+// ============================================================
+// ポーリングで他ユーザーの変更を検知（3秒ごと）
+// ============================================================
+function startPolling() {
+  pollTimer = setInterval(async () => {
+    try {
+      const data = await apiFetch('/rest/v1/checklist?select=id,checked', { method: 'GET' });
+      let changed = false;
+      (data || []).forEach(row => {
+        const id = row.id;
+        const checked = Boolean(row.checked);
+        if (lastSnapshot[id] !== checked) {
+          lastSnapshot[id] = checked;
+          const item = document.querySelector('.cut-item[data-id="' + id + '"]');
+          if (item) {
+            const cb = item.querySelector('.cut-checkbox');
+            item.classList.toggle('checked', checked);
+            cb.classList.toggle('checked', checked);
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        updateProgress();
+        showBanner('synced', '更新を受信 ✓');
+      }
+      setConnectionDot('connected');
+    } catch(e) {
+      setConnectionDot('error');
+    }
+  }, 3000);
+}
+
+// ============================================================
+// UI ユーティリティ
+// ============================================================
+function setConnectionDot(state) {
+  const dot = document.getElementById('conn-dot');
+  dot.className = 'connection-dot ' + state;
+}
+
+let bannerTimer = null;
+function showBanner(type, msg) {
+  const el = document.getElementById('sync-banner');
+  el.className = 'sync-banner show ' + type;
+  el.textContent = msg;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function toggleDay(header) {
+  const body = header.nextElementSibling;
+  body.style.display = body.style.display === 'none' ? '' : 'none';
+}
+
+function filterItems(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.cut-item').forEach(item => {
+    if (type === 'all') { item.style.display = ''; return; }
+    const device = item.dataset.device || '';
+    const itemType = item.dataset.type || '';
+    if (type === 'insta') item.style.display = device === 'insta' ? '' : 'none';
+    else if (type === 'exilim') item.style.display = device === 'exilim' ? '' : 'none';
+    else if (type === 'iphone') item.style.display = device === 'iphone' ? '' : 'none';
+    else if (type === 'photo') item.style.display = itemType.includes('photo') ? '' : 'none';
+    else if (type === 'video') item.style.display = itemType.includes('video') ? '' : 'none';
+  });
+}
+
+function updateProgress() {
+  const all = document.querySelectorAll('.cut-item');
+  const checked = document.querySelectorAll('.cut-item.checked');
+  const total = all.length;
+  const done = checked.length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done + ' / ' + total + ' 撮影済み (' + pct + '%)';
+  ['departure', 'day1', 'day2', 'day3'].forEach(day => {
+    const countEl = document.getElementById('count-' + day);
+    if (!countEl) return;
+    const body = countEl.closest('.day-section').querySelector('.day-body');
+    if (!body) return;
+    const dayAll = body.querySelectorAll('.cut-item').length;
+    const dayDone = body.querySelectorAll('.cut-item.checked').length;
+    countEl.textContent = dayDone + '/' + dayAll;
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  updateProgress();
+  init();
+});
+</script>
+</body>
+</html>
